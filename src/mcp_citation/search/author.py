@@ -27,28 +27,53 @@ def get_author_info(author_name: str) -> Dict[str, Any]:
         Dictionary containing author information
     """
     if not SCHOLARLY_AVAILABLE:
-        return {"error": "scholarly library not available"}
+        return {"error": "scholarly library not available. Please install with: pip install scholarly"}
+    
+    if not author_name or not author_name.strip():
+        return {"error": "Empty author name provided"}
     
     try:
-        search_query = scholarly.search_author(author_name)
-        author = next(search_query)
-        filled_author = scholarly.fill(author)
+        # Search for the author
+        search_query = scholarly.search_author(author_name.strip())
+        
+        try:
+            author = next(search_query)
+        except StopIteration:
+            return {"error": f"No author found with name: {author_name}"}
+        
+        # Fill in additional details
+        try:
+            filled_author = scholarly.fill(author)
+        except Exception as e:
+            # If fill fails, return error
+            return {"error": f"Failed to retrieve detailed author information: {str(e)}"}
         
         # Extract relevant information
         author_info = {
-            "name": filled_author.get("name", "N/A"),
+            "name": filled_author.get("name", author_name),
             "affiliation": filled_author.get("affiliation", "N/A"),
             "interests": filled_author.get("interests", []),
             "citedby": filled_author.get("citedby", 0),
-            "publications": [
-                {
+            "h_index": filled_author.get("hindex", "N/A"),
+            "email": filled_author.get("email_domain", "N/A"),
+            "publications": []
+        }
+        
+        # Add publication information if available
+        publications = filled_author.get("publications", [])
+        for i, pub in enumerate(publications[:5]):  # Limit to top 5 publications
+            try:
+                pub_info = {
                     "title": pub.get("bib", {}).get("title", "N/A"),
                     "year": pub.get("bib", {}).get("pub_year", "N/A"),
-                    "citations": pub.get("num_citations", 0)
+                    "citations": pub.get("num_citations", 0),
+                    "venue": pub.get("bib", {}).get("venue", "N/A")
                 }
-                for pub in filled_author.get("publications", [])[:5]  # Limit to top 5 publications
-            ]
-        }
+                author_info["publications"].append(pub_info)
+            except Exception as e:
+                logging.warning(f"Error processing publication {i}: {str(e)}")
+                continue
+        
         return author_info
         
     except Exception as e:

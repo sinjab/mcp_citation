@@ -21,11 +21,13 @@ class TestGoogleScholarSearch:
         """Test successful Google Scholar search."""
         # Mock HTML response
         html_content = """
+        <html><body>
         <div class="gs_ri">
             <h3 class="gs_rt"><a href="http://example.com">Test Paper Title</a></h3>
             <div class="gs_a">John Doe, Jane Smith - 2023 - Journal of Testing</div>
             <div class="gs_rs">This is a test abstract for the paper.</div>
         </div>
+        </body></html>
         """
     
         mock_response = Mock()
@@ -56,11 +58,13 @@ class TestGoogleScholarSearch:
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.text = """
+        <html><body>
         <div class="gs_ri">
             <h3 class="gs_rt"><a href="http://example.com">Test Paper</a></h3>
             <div class="gs_a">John Doe - 2023</div>
             <div class="gs_rs">Test abstract</div>
         </div>
+        </body></html>
         """
         
         mock_get.return_value = mock_response
@@ -97,6 +101,7 @@ class TestGoogleScholarSearch:
     def test_google_scholar_search_multiple_results(self, mock_get):
         """Test Google Scholar search with multiple results."""
         html_content = """
+        <html><body>
         <div class="gs_ri">
             <h3 class="gs_rt"><a href="http://example.com">Paper 1</a></h3>
             <div class="gs_a">Author 1 - 2023</div>
@@ -107,6 +112,7 @@ class TestGoogleScholarSearch:
             <div class="gs_a">Author 2 - 2022</div>
             <div class="gs_rs">Abstract 2</div>
         </div>
+        </body></html>
         """
         
         mock_response = Mock()
@@ -138,11 +144,13 @@ class TestAdvancedGoogleScholarSearch:
     def test_advanced_search_with_author_filter(self, mock_get):
         """Test advanced search with author filter."""
         html_content = """
+        <html><body>
         <div class="gs_ri">
             <h3 class="gs_rt"><a href="http://example.com">Deep Learning Paper</a></h3>
             <div class="gs_a">Geoffrey Hinton - 2015 - Nature</div>
             <div class="gs_rs">Test abstract</div>
         </div>
+        </body></html>
         """
         
         mock_response = Mock()
@@ -164,11 +172,13 @@ class TestAdvancedGoogleScholarSearch:
     def test_advanced_search_with_year_range(self, mock_get):
         """Test advanced search with year range filter."""
         html_content = """
+        <html><body>
         <div class="gs_ri">
             <h3 class="gs_rt"><a href="http://example.com">Recent Paper</a></h3>
             <div class="gs_a">Author Name - 2020 - Journal</div>
             <div class="gs_rs">Test abstract</div>
         </div>
+        </body></html>
         """
         
         mock_response = Mock()
@@ -193,11 +203,13 @@ class TestAdvancedGoogleScholarSearch:
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.text = """
+        <html><body>
         <div class="gs_ri">
             <h3 class="gs_rt"><a href="http://example.com">Test Paper</a></h3>
             <div class="gs_a">John Doe - 2023</div>
             <div class="gs_rs">Test abstract</div>
         </div>
+        </body></html>
         """
         
         mock_get.return_value = mock_response
@@ -208,10 +220,10 @@ class TestAdvancedGoogleScholarSearch:
     
     def test_advanced_search_invalid_query(self):
         """Test advanced search with invalid query."""
-        results = advanced_google_scholar_search("", 1)
+        results = advanced_google_scholar_search("", num_results=1)
         assert results == []
         
-        results = advanced_google_scholar_search(None, 1)
+        results = advanced_google_scholar_search(None, num_results=1)
         assert results == []
     
     def test_advanced_search_invalid_year_range(self):
@@ -233,18 +245,20 @@ class TestAdvancedGoogleScholarSearch:
         """Test advanced search exception handling."""
         mock_get.side_effect = Exception("Search failed")
         
-        results = advanced_google_scholar_search("test query", 1)
+        results = advanced_google_scholar_search("test query", num_results=1)
         assert results == []
     
     @patch('src.mcp_citation.search.google_scholar._make_request')
     def test_advanced_search_combined_filters(self, mock_get):
         """Test advanced search with combined filters."""
         html_content = """
+        <html><body>
         <div class="gs_ri">
             <h3 class="gs_rt"><a href="http://example.com">Filtered Paper</a></h3>
             <div class="gs_a">Specific Author - 2018 - Journal</div>
             <div class="gs_rs">Test abstract</div>
         </div>
+        </body></html>
         """
         
         mock_response = Mock()

@@ -43,16 +43,16 @@ mcp = FastMCP("MCP Citation Server")
 async def search_google_scholar_tool(
     query: str, 
     num_results: int = 5
-) -> str:
+) -> List[Dict[str, Any]]:
     """Search Google Scholar for academic articles using keywords"""
     try:
         logger.info(f"Searching Google Scholar for: {query}")
         result = await search_google_scholar(query, num_results, None)
         logger.info(f"Found {len(result) if isinstance(result, list) else 0} results")
-        return str(result)
+        return result
     except Exception as e:
         logger.error(f"Error in Google Scholar search: {e}")
-        return f"Error searching Google Scholar: {str(e)}"
+        return [{"error": f"Error searching Google Scholar: {str(e)}"}]
 
 
 @mcp.tool()
@@ -61,7 +61,7 @@ async def advanced_scholar_search_tool(
     author: Optional[str] = None,
     year_range: Optional[str] = None,
     num_results: int = 5
-) -> str:
+) -> List[Dict[str, Any]]:
     """Search Google Scholar with advanced filters (author, year range)"""
     try:
         logger.info(f"Advanced Scholar search for: {query}, author: {author}, year_range: {year_range}")
@@ -85,38 +85,45 @@ async def advanced_scholar_search_tool(
         
         result = await advanced_scholar_search(query, author, parsed_year_range, num_results, None)
         logger.info(f"Found {len(result) if isinstance(result, list) else 0} results")
-        return str(result)
+        return result
     except Exception as e:
         logger.error(f"Error in advanced Scholar search: {e}")
-        return f"Error in advanced Scholar search: {str(e)}"
+        return [{"error": f"Error in advanced Scholar search: {str(e)}"}]
 
 
 @mcp.tool()
 async def search_pubmed_tool(
     query: str,
     num_results: int = 5
-) -> str:
+) -> List[Dict[str, Any]]:
     """Search PubMed for biomedical and scientific literature"""
     try:
         logger.info(f"Searching PubMed for: {query}")
         result = await search_pubmed(query, num_results, None)
-        logger.info(f"Found {len(result) if isinstance(result, list) else 0} results")
-        return str(result)
+        
+        # Handle the case where PubMed returns a single dict instead of a list
+        if isinstance(result, dict) and not isinstance(result, list):
+            result = [result]
+        elif not isinstance(result, list):
+            result = []
+        
+        logger.info(f"Found {len(result)} results")
+        return result
     except Exception as e:
         logger.error(f"Error in PubMed search: {e}")
-        return f"Error searching PubMed: {str(e)}"
+        return [{"error": f"Error searching PubMed: {str(e)}"}]
 
 
 @mcp.tool()
-async def get_author_profile_tool(author_name: str) -> str:
+async def get_author_profile_tool(author_name: str) -> Dict[str, Any]:
     """Get detailed information about an author from Google Scholar"""
     try:
         logger.info(f"Getting author profile for: {author_name}")
         result = await get_author_profile(author_name, None)
-        return str(result)
+        return result
     except Exception as e:
         logger.error(f"Error getting author profile: {e}")
-        return f"Error getting author profile: {str(e)}"
+        return {"error": f"Error getting author profile: {str(e)}"}
 
 
 @mcp.tool()
@@ -140,7 +147,7 @@ async def format_citation_style_tool(
             article_dict = article_data
             
         result = await format_citation_style(article_dict, style, None)
-        return str(result)
+        return result
     except Exception as e:
         logger.error(f"Error formatting citation: {e}")
         return f"Error formatting citation: {str(e)}"
@@ -150,7 +157,7 @@ async def format_citation_style_tool(
 async def create_citation_bibliography_tool(
     articles: str, 
     style: str = "apa"
-) -> str:
+) -> List[str]:
     """Create a bibliography from a list of articles in specified style"""
     try:
         logger.info(f"Creating bibliography in {style} style")
@@ -167,10 +174,10 @@ async def create_citation_bibliography_tool(
             articles_list = articles
             
         result = await create_citation_bibliography(articles_list, style, None)
-        return str(result)
+        return result
     except Exception as e:
         logger.error(f"Error creating bibliography: {e}")
-        return f"Error creating bibliography: {str(e)}"
+        return [f"Error creating bibliography: {str(e)}"]
 
 
 @mcp.tool()
@@ -178,7 +185,7 @@ async def search_multiple_sources_tool(
     query: str,
     sources: Optional[str] = None,
     num_results: int = 5
-) -> str:
+) -> Dict[str, List[Dict[str, Any]]]:
     """Search multiple academic sources simultaneously"""
     try:
         logger.info(f"Searching multiple sources for: {query}")
@@ -189,16 +196,16 @@ async def search_multiple_sources_tool(
             try:
                 import json
                 sources_list = json.loads(sources)
-            except json.JSONDecodeError:
+            except ValueError:
                 # Split by comma if not JSON
                 sources_list = [s.strip() for s in sources.split(',')]
         
         result = await search_multiple_sources(query, sources_list, num_results, None)
         logger.info(f"Search completed across sources")
-        return str(result)
+        return result
     except Exception as e:
         logger.error(f"Error in multi-source search: {e}")
-        return f"Error in multi-source search: {str(e)}"
+        return {"error": [f"Error in multi-source search: {str(e)}"]}
 
 
 # =============================================================================

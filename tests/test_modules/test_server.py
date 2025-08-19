@@ -210,14 +210,17 @@ class TestServerErrorHandling:
     
     @pytest.mark.asyncio
     async def test_tool_error_propagation(self):
-        """Test that tool errors are properly propagated."""
+        """Test that tool errors are properly handled and returned as error objects."""
         from src.mcp_citation.server import search_google_scholar_tool
         
         with patch('src.mcp_citation.server.search_google_scholar', side_effect=Exception("Test error")):
-            with pytest.raises(Exception) as exc_info:
-                await search_google_scholar_tool("test", 5)
+            result = await search_google_scholar_tool("test", 5)
             
-            assert str(exc_info.value) == "Test error"
+            # Should return error object instead of raising exception
+            assert isinstance(result, list)
+            assert len(result) == 1
+            assert "error" in result[0]
+            assert "Test error" in result[0]["error"]
     
     @pytest.mark.asyncio
     async def test_tool_validation_errors(self):
