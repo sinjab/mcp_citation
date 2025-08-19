@@ -40,7 +40,7 @@ async def search_google_scholar_tool(
     num_results: int = 5
 ) -> List[Dict[str, Any]]:
     """Search Google Scholar for academic articles using keywords"""
-    return await search_google_scholar(query, num_results, ctx)
+    return await search_google_scholar(query, num_results, None)
 
 
 @mcp.tool()
@@ -51,7 +51,7 @@ async def advanced_scholar_search_tool(
     num_results: int = 5
 ) -> List[Dict[str, Any]]:
     """Search Google Scholar with advanced filters (author, year range)"""
-    return await advanced_scholar_search(query, author, year_range, num_results, ctx)
+    return await advanced_scholar_search(query, author, year_range, num_results, None)
 
 
 @mcp.tool()
@@ -60,13 +60,13 @@ async def search_pubmed_tool(
     num_results: int = 5
 ) -> List[Dict[str, Any]]:
     """Search PubMed for biomedical and scientific literature"""
-    return await search_pubmed(query, num_results, ctx)
+    return await search_pubmed(query, num_results, None)
 
 
 @mcp.tool()
 async def get_author_profile_tool(author_name: str) -> Dict[str, Any]:
     """Get detailed information about an author from Google Scholar"""
-    return await get_author_profile(author_name, ctx)
+    return await get_author_profile(author_name, None)
 
 
 @mcp.tool()
@@ -75,7 +75,7 @@ async def format_citation_style_tool(
     style: str = "apa"
 ) -> str:
     """Format article data into a citation string using specified style"""
-    return await format_citation_style(article_data, style, ctx)
+    return await format_citation_style(article_data, style, None)
 
 
 @mcp.tool()
@@ -84,7 +84,7 @@ async def create_citation_bibliography_tool(
     style: str = "apa"
 ) -> List[str]:
     """Create a bibliography from a list of articles in specified style"""
-    return await create_citation_bibliography(articles, style, ctx)
+    return await create_citation_bibliography(articles, style, None)
 
 
 @mcp.tool()
@@ -94,7 +94,7 @@ async def search_multiple_sources_tool(
     num_results: int = 5
 ) -> Dict[str, List[Dict[str, Any]]]:
     """Search multiple academic sources simultaneously"""
-    return await search_multiple_sources(query, sources, num_results, ctx)
+    return await search_multiple_sources(query, sources, num_results, None)
 
 
 # =============================================================================
