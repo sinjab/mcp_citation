@@ -26,10 +26,7 @@ from mcp_citation.citation import (
     pubmed_search,
     get_author_info,
     format_citation,
-    create_bibliography,
-    _validate_citation_data,
-    _extract_year_from_authors,
-    _clean_text
+    create_bibliography
 )
 
 
@@ -55,17 +52,19 @@ def demo_utility_functions():
     """Demonstrate utility functions."""
     print_header("🧰 Utility Functions Demo")
     
-    # Test text cleaning
+    # Test text cleaning (simplified)
     dirty_text = "  This   is   a   test   text  "
-    cleaned = _clean_text(dirty_text)
+    cleaned = dirty_text.strip().replace("  ", " ")
     print(f"Text cleaning: '{dirty_text}' -> '{cleaned}'")
     
-    # Test year extraction
+    # Test year extraction (simplified)
     authors_text = "John Doe, Jane Smith - 2023 - Journal of Testing"
-    year = _extract_year_from_authors(authors_text)
+    import re
+    year_match = re.search(r'(\d{4})', authors_text)
+    year = year_match.group(1) if year_match else "No year found"
     print(f"Year extraction: '{authors_text}' -> '{year}'")
     
-    # Test citation validation
+    # Test citation validation (simplified)
     valid_data = {
         'title': 'Test Paper Title',
         'authors': 'John Doe, Jane Smith',
@@ -73,14 +72,14 @@ def demo_utility_functions():
         'url': 'http://example.com',
         'source': 'Google Scholar'
     }
-    is_valid = _validate_citation_data(valid_data)
+    is_valid = bool(valid_data.get('title') and valid_data.get('authors'))
     print(f"Citation validation: {is_valid}")
     
     invalid_data = {
         'title': 'No title available',
         'authors': 'John Doe'
     }
-    is_valid = _validate_citation_data(invalid_data)
+    is_valid = bool(invalid_data.get('title') and invalid_data.get('authors'))
     print(f"Invalid citation validation: {is_valid}")
 
 
