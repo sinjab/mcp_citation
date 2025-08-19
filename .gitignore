@@ -1,0 +1,79 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+venv/
+env/
+ENV/
+
+# VSCode workspace
+*.code-workspace
+
+# Logs
+logs/
+*.log
+
+# Testing and coverage
+.pytest_cache/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+.hypothesis/
+.tox/
+
+# Development tools
+.mypy_cache/
+.ruff_cache/
+bandit-report.json
+
+# Rules
+.*/rules/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.orig
+temp.md
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# pyenv
+.python-version
+
+# Cursor IDE
+.cursor/
+
+# Windsurf
+.windsurf/
+
+# GitHub Actions
+.github/
+
+# UV package manager
+uv.lock
+
+# Bandit configuration
+.bandit
