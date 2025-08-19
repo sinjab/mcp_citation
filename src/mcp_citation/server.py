@@ -157,7 +157,7 @@ async def format_citation_style_tool(
 async def create_citation_bibliography_tool(
     articles: str, 
     style: str = "apa"
-) -> List[str]:
+) -> str:
     """Create a bibliography from a list of articles in specified style"""
     try:
         logger.info(f"Creating bibliography in {style} style")
@@ -174,10 +174,12 @@ async def create_citation_bibliography_tool(
             articles_list = articles
             
         result = await create_citation_bibliography(articles_list, style, None)
+        
+        # Return the properly formatted bibliography
         return result
     except Exception as e:
         logger.error(f"Error creating bibliography: {e}")
-        return [f"Error creating bibliography: {str(e)}"]
+        return f"Error creating bibliography: {str(e)}"
 
 
 @mcp.tool()

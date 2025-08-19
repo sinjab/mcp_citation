@@ -68,4 +68,8 @@ def create_bibliography(articles: List[Dict[str, Any]], style: str = "apa") -> L
     Returns:
         List of formatted citations
     """
-    return [format_citation(article, style) for article in articles]
+    citations = []
+    for article in articles:
+        citation = format_citation(article, style)
+        citations.append(citation)
+    return citations

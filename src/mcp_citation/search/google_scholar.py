@@ -49,8 +49,8 @@ def google_scholar_search(query: str, num_results: int = 5) -> List[Dict[str, An
         soup = BeautifulSoup(response.text, 'html.parser')
         
         # Check if we got blocked
-        if "unusual traffic" in response.text.lower() or "captcha" in response.text.lower():
-            logger.error("Google Scholar blocked request - unusual traffic detected")
+        if "unusual traffic" in response.text.lower() or "captcha" in response.text.lower() or "security check" in response.text.lower():
+            logger.error("Google Scholar blocked request - unusual traffic/captcha detected")
             return []
         
         # Parse and return results
@@ -125,8 +125,8 @@ def advanced_google_scholar_search(
         soup = BeautifulSoup(response.text, 'html.parser')
         
         # Check if we got blocked
-        if "unusual traffic" in response.text.lower() or "captcha" in response.text.lower():
-            logger.error("Google Scholar blocked advanced search request - unusual traffic detected")
+        if "unusual traffic" in response.text.lower() or "captcha" in response.text.lower() or "security check" in response.text.lower():
+            logger.error("Google Scholar blocked advanced search request - unusual traffic/captcha detected")
             return []
         
         # Parse results and add filter information

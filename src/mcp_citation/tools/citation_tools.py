@@ -112,7 +112,7 @@ async def create_citation_bibliography(
         if len(articles) == 0:
             if ctx:
                 await ctx.error("Empty articles list")
-            return ["Error: Empty articles list"]
+            return ["Error: No articles provided"]
         
         # Validate style
         allowed_styles = ['apa', 'mla', 'chicago']
@@ -126,14 +126,20 @@ async def create_citation_bibliography(
         
         bibliography = await asyncio.to_thread(create_bibliography, articles, style)
         
-        if bibliography and bibliography[0].startswith("Error"):
+        if bibliography and isinstance(bibliography, list) and bibliography[0].startswith("Error"):
             if ctx:
                 await ctx.error(f"Bibliography creation failed: {bibliography[0]}")
             return bibliography
         
+        # Return the bibliography as a list
+        if isinstance(bibliography, list):
+            result = bibliography
+        else:
+            result = [str(bibliography)]
+        
         if ctx:
-            await ctx.info(f"Bibliography created successfully with {len(bibliography)} citations")
-        return bibliography
+            await ctx.info(f"Bibliography created successfully with {len(result)} citations")
+        return result
         
     except Exception as e:
         if ctx:

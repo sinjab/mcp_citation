@@ -6,7 +6,7 @@ to the citation server.
 """
 
 from typing import Optional, List, Dict, Any, Tuple
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator
 
 
 class CitationSearchRequest(BaseModel):
@@ -15,7 +15,8 @@ class CitationSearchRequest(BaseModel):
     num_results: int = Field(default=5, description="Number of results to return", ge=1, le=50)
     source: str = Field(default="google_scholar", description="Search source")
     
-    @validator('source')
+    @field_validator('source')
+    @classmethod
     def validate_source(cls, v):
         allowed_sources = ['google_scholar', 'pubmed', 'all']
         if v not in allowed_sources:
@@ -30,7 +31,8 @@ class AdvancedSearchRequest(BaseModel):
     year_range: Optional[Tuple[int, int]] = Field(default=None, description="Year range filter (start, end)")
     num_results: int = Field(default=5, description="Number of results", ge=1, le=50)
     
-    @validator('year_range')
+    @field_validator('year_range')
+    @classmethod
     def validate_year_range(cls, v):
         if v is not None:
             if not isinstance(v, Tuple) or len(v) != 2:
@@ -46,7 +48,8 @@ class CitationFormatRequest(BaseModel):
     article_data: Dict[str, Any] = Field(..., description="Article data to format")
     style: str = Field(default="apa", description="Citation style (apa, mla, chicago)")
     
-    @validator('style')
+    @field_validator('style')
+    @classmethod
     def validate_style(cls, v):
         allowed_styles = ['apa', 'mla', 'chicago']
         if v.lower() not in allowed_styles:
@@ -59,7 +62,8 @@ class BibliographyRequest(BaseModel):
     articles: List[Dict[str, Any]] = Field(..., description="List of articles")
     style: str = Field(default="apa", description="Citation style for bibliography")
     
-    @validator('style')
+    @field_validator('style')
+    @classmethod
     def validate_style(cls, v):
         allowed_styles = ['apa', 'mla', 'chicago']
         if v.lower() not in allowed_styles:

@@ -42,12 +42,17 @@ def _make_request(url: str, params: Dict[str, Any] = None, headers: Dict[str, st
     if headers is None:
         headers = {
             "User-Agent": USER_AGENT,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-            "Accept-Language": "en-US,en;q=0.5",
-            "Accept-Encoding": "gzip, deflate",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Accept-Encoding": "gzip, deflate, br",
             "DNT": "1",
             "Connection": "keep-alive",
-            "Upgrade-Insecure-Requests": "1"
+            "Upgrade-Insecure-Requests": "1",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "none",
+            "Sec-Fetch-User": "?1",
+            "Cache-Control": "max-age=0"
         }
     
     # Always apply rate limiting before first request
@@ -58,7 +63,7 @@ def _make_request(url: str, params: Dict[str, Any] = None, headers: Dict[str, st
             # Additional rate limiting between attempts
             if attempt > 0:
                 _rate_limit()
-                time.sleep(attempt * 2)  # Exponential backoff
+                time.sleep(attempt * 3)  # Longer exponential backoff
             
             response = requests.get(url, params=params, headers=headers, timeout=SEARCH_TIMEOUT)
             
@@ -67,7 +72,7 @@ def _make_request(url: str, params: Dict[str, Any] = None, headers: Dict[str, st
             elif response.status_code == 429:  # Rate limited
                 if attempt < MAX_RETRIES - 1:
                     logger.warning(f"Rate limited, waiting before retry {attempt + 1}")
-                    time.sleep(5 * (attempt + 1))  # Longer delay for rate limits
+                    time.sleep(10 * (attempt + 1))  # Much longer delay for rate limits
                     continue
                 else:
                     logger.error("Rate limited after all retries")

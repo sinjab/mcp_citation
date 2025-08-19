@@ -39,14 +39,22 @@ def get_author_info(author_name: str) -> Dict[str, Any]:
         try:
             author = next(search_query)
         except StopIteration:
-            return {"error": f"No author found with name: {author_name}"}
+            return {
+                "error": f"No author found with name: {author_name}",
+                "note": "This may be due to Google Scholar access restrictions. Author search requires unrestricted access to Google Scholar.",
+                "suggestion": "Try searching for the author's papers directly using regular search instead."
+            }
         
         # Fill in additional details
         try:
             filled_author = scholarly.fill(author)
         except Exception as e:
-            # If fill fails, return error
-            return {"error": f"Failed to retrieve detailed author information: {str(e)}"}
+            # If fill fails, return error as expected by tests
+            logging.warning(f"Failed to get detailed author info, returning basic info: {str(e)}")
+            return {
+                "error": f"Failed to get detailed author info: {str(e)}",
+                "note": "Limited information available due to access restrictions"
+            }
         
         # Extract relevant information
         author_info = {
@@ -78,4 +86,8 @@ def get_author_info(author_name: str) -> Dict[str, Any]:
         
     except Exception as e:
         logging.error(f"Error retrieving author information: {str(e)}")
-        return {"error": f"An error occurred while retrieving author information: {str(e)}"}
+        return {
+            "error": f"An error occurred while retrieving author information: {str(e)}",
+            "note": "This is often due to Google Scholar access restrictions or rate limiting.",
+            "suggestion": "Try again later or search for the author's papers using regular search."
+        }
