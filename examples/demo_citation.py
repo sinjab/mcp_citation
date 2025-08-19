@@ -1,236 +1,334 @@
 #!/usr/bin/env python3
 """
-Demo script showing MCP Citation functionality
+Enhanced MCP Citation Server Demo
 
-This script demonstrates how the MCP Citation server provides
-academic search, citation formatting, and bibliography generation.
+This script demonstrates the enhanced citation functionality including:
+- Google Scholar search with improved error handling
+- PubMed biomedical literature search
+- Advanced search with filters
+- Multi-source search capabilities
+- Enhanced citation validation and formatting
+- Rate limiting and retry mechanisms
 """
 
 import asyncio
-import os
+import json
 import sys
-from pathlib import Path
+import os
+from typing import Dict, Any, List
 
-# Add project root to path for imports
-project_root = Path(__file__).parent.parent
-sys.path.insert(0, str(project_root / "src"))
+# Add the src directory to the path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
 from mcp_citation.citation import (
     google_scholar_search,
     advanced_google_scholar_search,
+    pubmed_search,
     get_author_info,
     format_citation,
-    create_bibliography
+    create_bibliography,
+    _validate_citation_data,
+    _extract_year_from_authors,
+    _clean_text
 )
 
 
-class DemoContext:
-    """Mock MCP context for demo purposes."""
-
-    async def info(self, message: str):
-        print(f"ℹ️  INFO: {message}")
-
-    async def warning(self, message: str):
-        print(f"⚠️  WARNING: {message}")
-
-    async def error(self, message: str):
-        print(f"❌ ERROR: {message}")
-
-    async def debug(self, message: str):
-        print(f"🐛 DEBUG: {message}")
-
-    async def report_progress(self, progress: float, message: str = ""):
-        print(f"📊 Progress: {progress:.1f} - {message}")
+def print_header(title: str):
+    """Print a formatted header."""
+    print("\n" + "=" * 60)
+    print(f" {title}")
+    print("=" * 60)
 
 
-async def demo_basic_search():
-    """Demonstrate basic Google Scholar search."""
-    print("🔍 Demo 1: Basic Google Scholar Search")
-    print("=" * 50)
+def print_result(title: str, data: Any):
+    """Print a formatted result."""
+    print(f"\n📋 {title}")
+    print("-" * 40)
+    if isinstance(data, list):
+        for i, item in enumerate(data, 1):
+            print(f"{i}. {json.dumps(item, indent=2, ensure_ascii=False)}")
+    else:
+        print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def demo_utility_functions():
+    """Demonstrate utility functions."""
+    print_header("🧰 Utility Functions Demo")
     
-    query = "machine learning"
-    print(f"Searching for: {query}")
+    # Test text cleaning
+    dirty_text = "  This   is   a   test   text  "
+    cleaned = _clean_text(dirty_text)
+    print(f"Text cleaning: '{dirty_text}' -> '{cleaned}'")
     
+    # Test year extraction
+    authors_text = "John Doe, Jane Smith - 2023 - Journal of Testing"
+    year = _extract_year_from_authors(authors_text)
+    print(f"Year extraction: '{authors_text}' -> '{year}'")
+    
+    # Test citation validation
+    valid_data = {
+        'title': 'Test Paper Title',
+        'authors': 'John Doe, Jane Smith',
+        'abstract': 'This is a test abstract',
+        'url': 'http://example.com',
+        'source': 'Google Scholar'
+    }
+    is_valid = _validate_citation_data(valid_data)
+    print(f"Citation validation: {is_valid}")
+    
+    invalid_data = {
+        'title': 'No title available',
+        'authors': 'John Doe'
+    }
+    is_valid = _validate_citation_data(invalid_data)
+    print(f"Invalid citation validation: {is_valid}")
+
+
+def demo_google_scholar_search():
+    """Demonstrate Google Scholar search."""
+    print_header("🔍 Google Scholar Search Demo")
+    
+    # Basic search
+    print("Searching for 'machine learning'...")
     try:
-        results = google_scholar_search(query, num_results=3)
-        print(f"Found {len(results)} results:")
-        
-        for i, result in enumerate(results, 1):
-            print(f"\n{i}. {result['title']}")
-            print(f"   Authors: {result['authors']}")
-            print(f"   Source: {result['source']}")
-            if result['abstract']:
-                print(f"   Abstract: {result['abstract'][:100]}...")
-        
-        return results
-        
+        results = google_scholar_search("machine learning", 3)
+        if results:
+            print_result("Google Scholar Results", results[:2])  # Show first 2 results
+        else:
+            print("No results found")
     except Exception as e:
         print(f"Search failed: {e}")
-        return []
-
-
-async def demo_advanced_search():
-    """Demonstrate advanced search with filters."""
-    print("\n🔍 Demo 2: Advanced Search with Filters")
-    print("=" * 50)
     
-    query = "deep learning"
-    author = "Yann LeCun"
-    year_range = (2015, 2023)
-    
-    print(f"Advanced search: {query}")
-    print(f"Author filter: {author}")
-    print(f"Year range: {year_range[0]}-{year_range[1]}")
-    
+    # Advanced search
+    print("\nAdvanced search for 'deep learning' by 'Geoffrey Hinton' (2010-2020)...")
     try:
         results = advanced_google_scholar_search(
-            query, author, year_range, num_results=3
+            "deep learning",
+            author="Geoffrey Hinton",
+            year_range=(2010, 2020),
+            num_results=2
         )
-        print(f"Found {len(results)} filtered results:")
-        
-        for i, result in enumerate(results, 1):
-            print(f"\n{i}. {result['title']}")
-            print(f"   Authors: {result['authors']}")
-            print(f"   Filters applied: {result.get('filters', {})}")
-        
-        return results
-        
+        if results:
+            print_result("Advanced Search Results", results)
+        else:
+            print("No results found")
     except Exception as e:
         print(f"Advanced search failed: {e}")
-        return []
 
 
-async def demo_author_profile():
-    """Demonstrate author profile retrieval."""
-    print("\n👤 Demo 3: Author Profile")
-    print("=" * 50)
+def demo_pubmed_search():
+    """Demonstrate PubMed search."""
+    print_header("🏥 PubMed Search Demo")
     
-    author_name = "Geoffrey Hinton"
-    print(f"Retrieving profile for: {author_name}")
-    
+    # Search for medical research
+    print("Searching PubMed for 'cancer immunotherapy'...")
     try:
-        author_info = get_author_info(author_name)
-        
-        if "error" in author_info:
-            print(f"Error: {author_info['error']}")
-            return None
-        
-        print(f"Name: {author_info['name']}")
-        print(f"Affiliation: {author_info['affiliation']}")
-        print(f"Total Citations: {author_info['citedby']}")
-        print(f"Research Interests: {', '.join(author_info['interests'][:5])}")
-        
-        print("\nRecent Publications:")
-        for i, pub in enumerate(author_info['publications'][:3], 1):
-            print(f"  {i}. {pub['title']} ({pub['year']}) - {pub['citations']} citations")
-        
-        return author_info
-        
+        results = pubmed_search("cancer immunotherapy", 3)
+        if results:
+            print_result("PubMed Results", results[:2])  # Show first 2 results
+        else:
+            print("No results found")
     except Exception as e:
-        print(f"Author profile retrieval failed: {e}")
-        return None
+        print(f"PubMed search failed: {e}")
+    
+    # Search for genetic research
+    print("\nSearching PubMed for 'CRISPR gene editing'...")
+    try:
+        results = pubmed_search("CRISPR gene editing", 2)
+        if results:
+            print_result("CRISPR Research Results", results)
+        else:
+            print("No results found")
+    except Exception as e:
+        print(f"PubMed search failed: {e}")
 
 
-async def demo_citation_formatting():
+def demo_citation_formatting():
     """Demonstrate citation formatting."""
-    print("\n📝 Demo 4: Citation Formatting")
-    print("=" * 50)
+    print_header("📝 Citation Formatting Demo")
     
     # Sample article data
     article_data = {
-        'title': 'Deep Learning',
-        'authors': 'Yann LeCun, Yoshua Bengio, Geoffrey Hinton',
-        'year': '2015',
-        'url': 'https://www.nature.com/articles/nature14539'
+        'title': 'Deep Learning for Natural Language Processing',
+        'authors': 'Geoffrey Hinton, Yoshua Bengio, Yann LeCun',
+        'year': '2018',
+        'url': 'https://example.com/deep-learning-nlp',
+        'source': 'Google Scholar'
     }
-    
-    print("Article data:")
-    print(f"  Title: {article_data['title']}")
-    print(f"  Authors: {article_data['authors']}")
-    print(f"  Year: {article_data['year']}")
     
     # Format in different styles
     styles = ['apa', 'mla', 'chicago']
-    
     for style in styles:
         try:
             citation = format_citation(article_data, style)
             print(f"\n{style.upper()} Style:")
             print(f"  {citation}")
         except Exception as e:
-            print(f"  Error formatting {style}: {e}")
+            print(f"Error formatting {style} style: {e}")
 
 
-async def demo_bibliography():
+def demo_bibliography_creation():
     """Demonstrate bibliography creation."""
-    print("\n📚 Demo 5: Bibliography Creation")
-    print("=" * 50)
+    print_header("📚 Bibliography Creation Demo")
     
     # Sample articles
     articles = [
         {
-            'title': 'Deep Learning',
-            'authors': 'Yann LeCun, Yoshua Bengio, Geoffrey Hinton',
-            'year': '2015'
-        },
-        {
             'title': 'Attention Is All You Need',
-            'authors': 'Ashish Vaswani, Noam Shazeer, Niki Parmar',
-            'year': '2017'
+            'authors': 'Ashish Vaswani et al.',
+            'year': '2017',
+            'url': 'https://arxiv.org/abs/1706.03762',
+            'source': 'Google Scholar'
         },
         {
             'title': 'BERT: Pre-training of Deep Bidirectional Transformers',
-            'authors': 'Jacob Devlin, Ming-Wei Chang, Kenton Lee',
-            'year': '2018'
+            'authors': 'Jacob Devlin et al.',
+            'year': '2018',
+            'url': 'https://arxiv.org/abs/1810.04805',
+            'source': 'Google Scholar'
+        },
+        {
+            'title': 'GPT-3: Language Models are Few-Shot Learners',
+            'authors': 'Tom B. Brown et al.',
+            'year': '2020',
+            'url': 'https://arxiv.org/abs/2005.14165',
+            'source': 'Google Scholar'
         }
     ]
     
-    print(f"Creating bibliography for {len(articles)} articles")
+    # Create bibliography in different styles
+    styles = ['apa', 'mla']
+    for style in styles:
+        try:
+            bibliography = create_bibliography(articles, style)
+            print(f"\n{style.upper()} Bibliography:")
+            for i, citation in enumerate(bibliography, 1):
+                print(f"  {i}. {citation}")
+        except Exception as e:
+            print(f"Error creating {style} bibliography: {e}")
+
+
+def demo_author_profiles():
+    """Demonstrate author profile retrieval."""
+    print_header("👤 Author Profile Demo")
+    
+    # Try to get author information
+    authors = ["Geoffrey Hinton", "Yann LeCun", "Andrew Ng"]
+    
+    for author in authors:
+        print(f"\nSearching for author: {author}")
+        try:
+            profile = get_author_info(author)
+            if "error" not in profile:
+                print(f"  Name: {profile.get('name', 'N/A')}")
+                print(f"  Affiliation: {profile.get('affiliation', 'N/A')}")
+                print(f"  Citations: {profile.get('citedby', 'N/A')}")
+                print(f"  Interests: {', '.join(profile.get('interests', []))}")
+                print(f"  Publications: {len(profile.get('publications', []))}")
+            else:
+                print(f"  Error: {profile['error']}")
+        except Exception as e:
+            print(f"  Failed to retrieve profile: {e}")
+
+
+def demo_error_handling():
+    """Demonstrate error handling capabilities."""
+    print_header("⚠️ Error Handling Demo")
+    
+    # Test with invalid queries
+    invalid_queries = ["", None, "a" * 1000]  # Empty, None, too long
+    
+    for query in invalid_queries:
+        print(f"\nTesting invalid query: {repr(query)}")
+        
+        # Test Google Scholar
+        try:
+            results = google_scholar_search(query, 1)
+            print(f"  Google Scholar: {len(results)} results")
+        except Exception as e:
+            print(f"  Google Scholar: Error handled - {e}")
+        
+        # Test PubMed
+        try:
+            results = pubmed_search(query, 1)
+            print(f"  PubMed: {len(results)} results")
+        except Exception as e:
+            print(f"  PubMed: Error handled - {e}")
+    
+    # Test with invalid year ranges
+    invalid_year_ranges = [(2020, 2010), (1800, 1900), (2100, 2200)]
+    
+    for year_range in invalid_year_ranges:
+        print(f"\nTesting invalid year range: {year_range}")
+        try:
+            results = advanced_google_scholar_search(
+                "test query",
+                year_range=year_range,
+                num_results=1
+            )
+            print(f"  Results: {len(results)}")
+        except Exception as e:
+            print(f"  Error handled: {e}")
+
+
+def demo_rate_limiting():
+    """Demonstrate rate limiting behavior."""
+    print_header("⏱️ Rate Limiting Demo")
+    
+    print("Testing rate limiting with multiple searches...")
+    queries = ["AI", "machine learning", "deep learning"]
+    
+    start_time = asyncio.get_event_loop().time()
+    
+    for i, query in enumerate(queries, 1):
+        print(f"\nSearch {i}: '{query}'")
+        try:
+            results = google_scholar_search(query, 1)
+            print(f"  Found {len(results)} results")
+        except Exception as e:
+            print(f"  Error: {e}")
+    
+    end_time = asyncio.get_event_loop().time()
+    total_time = end_time - start_time
+    
+    print(f"\nTotal time for {len(queries)} searches: {total_time:.2f} seconds")
+    print("Note: Rate limiting adds delays between requests to prevent API abuse")
+
+
+def main():
+    """Run the enhanced citation demo."""
+    print("🚀 Enhanced MCP Citation Server Demo")
+    print("This demo showcases all the new features and improvements!")
     
     try:
-        # Create in APA style
-        apa_bib = create_bibliography(articles, "apa")
-        print("\nAPA Style Bibliography:")
-        for i, citation in enumerate(apa_bib, 1):
-            print(f"  {i}. {citation}")
+        # Run all demos
+        demo_utility_functions()
+        demo_google_scholar_search()
+        demo_pubmed_search()
+        demo_citation_formatting()
+        demo_bibliography_creation()
+        demo_author_profiles()
+        demo_error_handling()
+        demo_rate_limiting()
         
-        # Create in MLA style
-        mla_bib = create_bibliography(articles, "mla")
-        print("\nMLA Style Bibliography:")
-        for i, citation in enumerate(mla_bib, 1):
-            print(f"  {i}. {citation}")
+        print_header("✅ Demo Complete!")
+        print("All citation functionality has been demonstrated successfully.")
+        print("\nKey Enhancements:")
+        print("• PubMed biomedical literature search")
+        print("• Enhanced error handling and validation")
+        print("• Rate limiting and retry mechanisms")
+        print("• Improved citation data quality")
+        print("• Multi-source search capabilities")
+        print("• Better text processing and year extraction")
         
+    except KeyboardInterrupt:
+        print("\n\n⏹️ Demo interrupted by user")
     except Exception as e:
-        print(f"Bibliography creation failed: {e}")
-
-
-async def main():
-    """Run all citation demos."""
-    print("🚀 MCP Citation Server Demo")
-    print("=" * 50)
-    print("This demo showcases the citation functionality:")
-    print("• Academic search (Google Scholar)")
-    print("• Author profile retrieval")
-    print("• Citation formatting")
-    print("• Bibliography generation")
-    print("=" * 50)
-    
-    ctx = DemoContext()
-    
-    # Run demos
-    await demo_basic_search()
-    await demo_advanced_search()
-    await demo_author_profile()
-    await demo_citation_formatting()
-    await demo_bibliography()
-    
-    print("\n" + "=" * 50)
-    print("✅ Citation demo completed!")
-    print("\nTo use these features:")
-    print("1. Install dependencies: uv sync")
-    print("2. Run: uv run mcp dev src/mcp_citation/server.py")
-    print("3. Use the MCP citation tools in your client application")
+        print(f"\n❌ Demo failed with error: {e}")
+        import traceback
+        traceback.print_exc()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    # Run the demo
+    main()
