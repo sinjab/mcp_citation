@@ -20,7 +20,7 @@ MAX_RETRIES = 2  # reduced retries to avoid being flagged
 SUPPORTED_CITATION_STYLES = ['apa', 'mla', 'chicago']
 
 # Supported search sources
-SUPPORTED_SEARCH_SOURCES = ['google_scholar', 'pubmed', 'all']
+SUPPORTED_SEARCH_SOURCES = ['google_scholar', 'pubmed', 'scopus', 'all']
 
 # User agent for web requests - use a more common user agent
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -29,6 +29,11 @@ USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 PUBMED_BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 PUBMED_TOOL_NAME = "mcp_citation"
 PUBMED_EMAIL = "citation@example.com"
+
+# Scopus API configuration
+SCOPUS_BASE_URL = "https://api.elsevier.com/content/search/scopus"
+SCOPUS_API_KEY = os.getenv("SCOPUS_API_KEY")
+SCOPUS_DEFAULT_FIELDS = 'dc:title,prism:publicationName,citedby-count,dc:creator,prism:coverDate,prism:doi,eid'
 
 # Validation ranges
 YEAR_MIN = 1800

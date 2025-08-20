@@ -32,5 +32,18 @@ def list_citation_sources() -> List[Dict[str, Any]]:
                 "clinical_studies"
             ],
             "description": "National Library of Medicine's database of biomedical literature"
+        },
+        {
+            "name": "Scopus",
+            "type": "academic_database",
+            "capabilities": [
+                "comprehensive_search",
+                "advanced_filters",
+                "citation_metrics",
+                "author_profiles",
+                "journal_analysis",
+                "paginated_results"
+            ],
+            "description": "Elsevier's abstract and citation database covering scientific, technical, medical, and social sciences literature"
         }
     ]

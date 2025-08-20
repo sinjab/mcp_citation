@@ -18,7 +18,7 @@ class CitationSearchRequest(BaseModel):
     @field_validator('source')
     @classmethod
     def validate_source(cls, v):
-        allowed_sources = ['google_scholar', 'pubmed', 'all']
+        allowed_sources = ['google_scholar', 'pubmed', 'scopus', 'all']
         if v not in allowed_sources:
             raise ValueError(f'Source must be one of: {allowed_sources}')
         return v

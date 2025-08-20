@@ -355,7 +355,8 @@ class TestSearchMultipleSources:
             
         expected = {
             "google_scholar": mock_gs_results,
-            "pubmed": mock_pubmed_results
+            "pubmed": mock_pubmed_results,
+            "scopus": []
         }
         assert result == expected
     

@@ -9,6 +9,9 @@ from .search_tools import (
     search_google_scholar,
     advanced_scholar_search,
     search_pubmed,
+    search_scopus,
+    advanced_scopus_search_tool,
+    scopus_paginated_search_tool,
     search_multiple_sources
 )
 
@@ -23,6 +26,9 @@ __all__ = [
     "search_google_scholar",
     "advanced_scholar_search", 
     "search_pubmed",
+    "search_scopus",
+    "advanced_scopus_search_tool",
+    "scopus_paginated_search_tool",
     "search_multiple_sources",
     
     # Citation tools

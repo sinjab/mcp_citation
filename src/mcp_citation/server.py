@@ -21,6 +21,9 @@ from .tools import (
     search_google_scholar,
     advanced_scholar_search,
     search_pubmed,
+    search_scopus,
+    advanced_scopus_search_tool as advanced_scopus_search_func,
+    scopus_paginated_search_tool as scopus_paginated_search_func,
     get_author_profile,
     format_citation_style,
     create_citation_bibliography,
@@ -208,6 +211,75 @@ async def search_multiple_sources_tool(
     except Exception as e:
         logger.error(f"Error in multi-source search: {e}")
         return {"error": [f"Error in multi-source search: {str(e)}"]}
+
+
+@mcp.tool()
+async def search_scopus_tool(
+    query: str,
+    num_results: int = 5
+) -> List[Dict[str, Any]]:
+    """Search Scopus for academic articles using keywords"""
+    try:
+        logger.info(f"Searching Scopus for: {query}")
+        result = await search_scopus(query, num_results, None)
+        logger.info(f"Found {len(result) if isinstance(result, list) else 0} results")
+        return result
+    except Exception as e:
+        logger.error(f"Error in Scopus search: {e}")
+        return [{"error": f"Error searching Scopus: {str(e)}"}]
+
+
+@mcp.tool()
+async def advanced_scopus_search_tool(
+    query: str,
+    author: Optional[str] = None,
+    year_range: Optional[str] = None,
+    journal: Optional[str] = None,
+    num_results: int = 5
+) -> List[Dict[str, Any]]:
+    """Search Scopus with advanced filters (author, year range, journal)"""
+    try:
+        logger.info(f"Advanced Scopus search for: {query}, author: {author}, year_range: {year_range}, journal: {journal}")
+        
+        # Parse year_range if provided
+        parsed_year_range = None
+        if year_range and isinstance(year_range, str):
+            try:
+                # Expected format: "2020,2023" or "2020-2023"
+                if ',' in year_range:
+                    years = year_range.split(',')
+                elif '-' in year_range:
+                    years = year_range.split('-')
+                else:
+                    years = [year_range, year_range]
+                
+                if len(years) >= 2:
+                    parsed_year_range = (int(years[0].strip()), int(years[1].strip()))
+            except ValueError:
+                logger.warning(f"Could not parse year range: {year_range}")
+        
+        result = await advanced_scopus_search_func(query, author, parsed_year_range, journal, num_results, None)
+        logger.info(f"Found {len(result) if isinstance(result, list) else 0} results")
+        return result
+    except Exception as e:
+        logger.error(f"Error in advanced Scopus search: {e}")
+        return [{"error": f"Error in advanced Scopus search: {str(e)}"}]
+
+
+@mcp.tool()
+async def scopus_paginated_search_tool(
+    query: str,
+    max_results: int = 50
+) -> List[Dict[str, Any]]:
+    """Perform a paginated Scopus search to retrieve comprehensive results"""
+    try:
+        logger.info(f"Starting paginated Scopus search for: {query}")
+        result = await scopus_paginated_search_func(query, max_results, None)
+        logger.info(f"Found {len(result) if isinstance(result, list) else 0} results")
+        return result
+    except Exception as e:
+        logger.error(f"Error in paginated Scopus search: {e}")
+        return [{"error": f"Error in paginated Scopus search: {str(e)}"}]
 
 
 # =============================================================================

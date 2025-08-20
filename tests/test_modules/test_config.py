@@ -45,9 +45,9 @@ class TestConfiguration:
     
     def test_supported_search_sources(self):
         """Test supported search sources."""
-        expected_sources = ['google_scholar', 'pubmed', 'all']
+        expected_sources = ['google_scholar', 'pubmed', 'scopus', 'all']
         assert SUPPORTED_SEARCH_SOURCES == expected_sources
-        assert len(SUPPORTED_SEARCH_SOURCES) == 3
+        assert len(SUPPORTED_SEARCH_SOURCES) == 4
     
     def test_user_agent_format(self):
         """Test user agent format."""

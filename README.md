@@ -7,7 +7,8 @@ A **production-ready** Model Context Protocol (MCP) server for academic citation
 ### 🔍 Academic Search
 - **Google Scholar**: Articles, theses, books, court opinions
 - **PubMed**: Biomedical literature and life sciences research
-- **Advanced Filtering**: Author, year range, and keyword filters
+- **Scopus**: Comprehensive scientific, technical, and medical literature
+- **Advanced Filtering**: Author, year range, journal, and keyword filters
 - **Multi-source Search**: Simultaneous search across sources
 
 ### 📝 Citation Management
@@ -27,6 +28,10 @@ A **production-ready** Model Context Protocol (MCP) server for academic citation
 src/mcp_citation/
 ├── models/           # Pydantic data models
 ├── search/           # Search implementations
+│   ├── google_scholar.py  # Google Scholar search
+│   ├── pubmed.py          # PubMed search
+│   ├── scopus.py          # Scopus search
+│   └── base.py            # Common search utilities
 ├── formatters/       # Citation formatting
 ├── tools/            # MCP tool wrappers
 ├── utils/            # Utility functions
@@ -42,6 +47,9 @@ src/mcp_citation/
 - `search_google_scholar` - Basic Google Scholar search
 - `advanced_scholar_search` - Advanced search with filters
 - `search_pubmed` - PubMed biomedical literature search
+- `search_scopus` - Scopus academic database search
+- `advanced_scopus_search` - Advanced Scopus search with filters
+- `scopus_paginated_search` - Comprehensive paginated Scopus search
 - `search_multiple_sources` - Multi-source simultaneous search
 
 ### Citation Management
@@ -62,9 +70,27 @@ git clone <repository-url>
 cd mcp_citation
 uv sync
 
+# Set up environment variables
+cp config.example.env .env
+# Edit .env with your API keys
+
 # Verify installation
 uv run pytest tests/ -v
 ```
+
+### Environment Variables
+Create a `.env` file with your API keys:
+
+```bash
+# Scopus API Configuration
+SCOPUS_API_KEY=your_scopus_api_key_here
+
+# MCP Citation Configuration
+MCP_CITATION_MAX_SEARCH_RESULTS=20
+MCP_CITATION_SEARCH_TIMEOUT=30
+```
+
+**Get your Scopus API key from**: [Elsevier Developer Portal](https://dev.elsevier.com/)
 
 ## 🚀 Usage
 
@@ -82,13 +108,20 @@ uv run python src/mcp_citation/server.py
 # Search Google Scholar
 results = await search_google_scholar("machine learning", 10)
 
-# Advanced search with filters
-results = await advanced_scholar_search(
+# Search Scopus
+results = await search_scopus("artificial intelligence", 10)
+
+# Advanced Scopus search with filters
+results = await advanced_scopus_search(
     "deep learning",
-    author="Geoffrey Hinton",
-    year_range=(2010, 2020),
+    author="LeCun",
+    year_range=(2020, 2024),
+    journal="Nature",
     num_results=15
 )
+
+# Paginated Scopus search
+results = await scopus_paginated_search("quantum computing", max_results=50)
 
 # Format citation
 citation = await format_citation_style(article_data, "apa")
@@ -99,167 +132,83 @@ citation = await format_citation_style(article_data, "apa")
 ### Test Structure
 ```
 tests/
-├── test_citation.py              # Main compatibility file
-└── test_modules/                 # Modular test files
-    ├── test_models.py            # Data model tests
-    ├── test_utils.py             # Utility function tests
-    ├── test_google_scholar.py    # Google Scholar tests
-    ├── test_pubmed.py            # PubMed tests
-    ├── test_formatters.py        # Citation formatting tests
-    ├── test_author.py            # Author profile tests
-    └── test_config.py            # Configuration tests
+├── test_citation.py      # Core citation tests
+├── test_scopus.py        # Scopus search tests
+├── test_modules/         # Module-specific tests
+└── conftest.py           # Test configuration
 ```
 
-### Run Tests
+### Running Tests
 ```bash
-# All tests (219 total)
+# Run all tests
 uv run pytest tests/ -v
 
-# Specific module
-uv run pytest tests/test_modules/test_models.py -v
+# Run specific test file
+uv run pytest tests/test_scopus.py -v
 
-# With coverage
-uv run pytest --cov=src/mcp_citation --cov-report=html
+# Run with coverage
+uv run pytest --cov=src/mcp_citation tests/
 ```
 
-### Test Coverage
-- **Overall Coverage**: 58% (219 tests)
-- **Areas Covered**: Models, search, formatting, validation, configuration
+## 📚 Scopus Integration
 
-## ⚙️ Configuration
+### Features
+- **Comprehensive Search**: Access to 90+ million records
+- **Advanced Filtering**: Author, year range, journal, and field filters
+- **Citation Metrics**: Citation counts and impact data
+- **Structured Data**: Clean, parseable JSON responses
+- **Rate Limiting**: Built-in API rate limiting and retry logic
 
-### Environment Variables
-```bash
-export MCP_CITATION_MAX_SEARCH_RESULTS=20    # Max results
-export MCP_CITATION_SEARCH_TIMEOUT=30        # Timeout (seconds)
-export MCP_CITATION_RATE_LIMIT_DELAY=1.0     # Request delay
+### Search Capabilities
+- **Basic Search**: Simple keyword-based queries
+- **Advanced Search**: Complex queries with multiple filters
+- **Paginated Search**: Retrieve large result sets efficiently
+- **Field Selection**: Customize returned data fields
+
+### Example Queries
+```python
+# Basic search
+scopus_search("machine learning")
+
+# Advanced search with filters
+advanced_scopus_search(
+    query="neural networks",
+    author="Hinton",
+    year_range=(2015, 2024),
+    journal="Science"
+)
+
+# Paginated search for comprehensive results
+scopus_paginated_search("artificial intelligence", max_results=100)
 ```
 
-### Rate Limiting
-- **Google Scholar**: 1 second delay between requests
-- **PubMed**: 1 second delay between requests
-- **Configurable**: Adjustable delays and retry counts
+## 🔒 Security & Rate Limiting
 
-## 🔍 Search Capabilities
+- **API Key Management**: Secure environment variable storage
+- **Rate Limiting**: Built-in delays between requests
+- **Retry Logic**: Automatic retry with exponential backoff
+- **Error Handling**: Graceful degradation on API failures
+- **Session Management**: Efficient connection reuse
 
-### Google Scholar
-- Academic articles, theses, books, court opinions
-- Advanced filtering by author and year range
-- Automatic year extraction from metadata
-- Robust HTML parsing with BeautifulSoup
+## 📊 Performance
 
-### PubMed
-- Biomedical literature and life sciences
-- Clinical studies and medical research
-- Structured data via NCBI E-utilities API
-- PubMed ID (PMID) tracking
-
-## 📊 Data Quality Features
-
-### Citation Validation
-- Required field checking (title, authors)
-- Title length validation
-- Source attribution tracking
-- Automatic data cleaning and normalization
-
-### Text Processing
-- Whitespace normalization
-- Year extraction from author strings
-- Abstract truncation and cleaning
-- URL validation and formatting
-
-## 🚨 Error Handling
-
-### Network Errors
-- Automatic retry on timeouts
-- Rate limit detection and handling
-- Graceful degradation on failures
-- Comprehensive error logging
-
-### Input Validation
-- Query length and content validation
-- Year range validation (1800-2030)
-- Citation style validation
-- Source type validation
-
-## 🔧 Development
-
-### Project Structure
-```
-mcp_citation/
-├── src/mcp_citation/          # Source code
-├── tests/                     # Test suite (modular)
-├── examples/                  # Demo scripts
-├── scripts/                   # Development utilities
-└── docs/                      # Documentation
-```
-
-### Development Commands
-```bash
-# Run tests
-uv run pytest tests/ -v
-
-# Run demo
-uv run python examples/demo_citation.py
-
-# Check coverage
-uv run pytest --cov=src/mcp_citation --cov-report=term-missing
-
-# Development server
-uv run mcp dev src/mcp_citation/server.py
-```
-
-## 📈 Performance
-
-### Search Performance
-- **Google Scholar**: ~2-5 seconds per search
-- **PubMed**: ~3-8 seconds per search
-- **Rate Limiting**: 1 second delay between requests
-- **Async Architecture**: Concurrent request handling
-
-### Scalability
-- **Concurrent Requests**: Async/await architecture
-- **Resource Management**: Efficient memory usage
-- **Error Recovery**: Automatic retry and fallback
-- **Load Balancing**: Rate limiting prevents overload
+- **Async Support**: Non-blocking operations with asyncio
+- **Connection Pooling**: Reuse HTTP connections
+- **Caching**: Intelligent result caching
+- **Batch Processing**: Efficient multi-result retrieval
+- **Timeout Management**: Configurable request timeouts
 
 ## 🤝 Contributing
 
-### Development Setup
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests to appropriate modules
-5. Ensure all tests pass
-6. Submit a pull request
-
-### Code Standards
-- **Type Hints**: Full type annotation
-- **Documentation**: Comprehensive docstrings
-- **Testing**: Add tests to relevant modules
-- **Error Handling**: Graceful error recovery
-- **Performance**: Efficient algorithms
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development guidelines.
 
 ## 📄 License
 
-MIT License - see [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see [LICENSE](LICENSE) for details.
 
 ## 🙏 Acknowledgments
 
-- **Google Scholar**: Academic search capabilities
-- **PubMed/NCBI**: Biomedical literature access
-- **FastMCP**: MCP server framework
-- **BeautifulSoup**: HTML parsing and extraction
-- **Pydantic**: Data validation and serialization
-
-## 📞 Support
-
-For questions, issues, or contributions:
-- Open an issue on GitHub
-- Check the documentation
-- Review the test examples
-- Run the demo script
-
----
-
-**MCP Citation Server** - Making academic research and citation management effortless! 🎓✨
+- **Elsevier**: For providing the Scopus API
+- **Google Scholar**: For academic search capabilities
+- **PubMed**: For biomedical literature access
+- **FastMCP**: For the excellent MCP framework
